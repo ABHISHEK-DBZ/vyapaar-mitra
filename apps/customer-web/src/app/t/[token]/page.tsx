@@ -440,7 +440,7 @@ export default function TableQrOrderPage() {
       ]);
 
       if (!fromVoice && view === 'welcome') setView('chat');
-      if (fromVoice) {
+      if (fromVoice || ttsEnabled) {
         voice.speakAndContinue(finalReply, resolvedLang);
       }
     } catch (err) {
@@ -453,7 +453,7 @@ export default function TableQrOrderPage() {
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
-      if (fromVoice) voice.speakAndContinue(msg, language);
+      if (fromVoice || ttsEnabled) voice.speakAndContinue(msg, language);
     } finally {
       agentInFlightRef.current = false;
       setAiThinking(false);

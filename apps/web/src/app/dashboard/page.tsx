@@ -192,34 +192,39 @@ export default function MerchantDashboardPage() {
     const q = outletId ? `?outletId=${encodeURIComponent(outletId)}` : '';
     const oq = `${q}${q ? '&' : '?'}days=${days}`;
 
-    const tasks: Array<Promise<void>> = [];
+    // Stage 1: Critical visible data loaded first
+    const primaryTasks: Array<Promise<void>> = [];
     if (can('dashboard:read')) {
-      tasks.push(apiFetch(`/reports/overview${oq}`).then(setOverview).catch(() => {}));
-      tasks.push(apiFetch(`/feedback${q}`).then(setFeedbackData).catch(() => {}));
+      primaryTasks.push(apiFetch(`/reports/overview${oq}`).then(setOverview).catch(() => {}));
     }
-    if (can('orders:read')) tasks.push(apiFetch<any[]>(`/orders${q}`).then(setOrders).catch(() => {}));
-    if (can('kds:read')) tasks.push(apiFetch<any[]>(`/kds/tickets${q}`).then(setKdsTickets).catch(() => {}));
+    if (can('orders:read')) primaryTasks.push(apiFetch<any[]>(`/orders${q}`).then(setOrders).catch(() => {}));
+    if (can('kds:read')) primaryTasks.push(apiFetch<any[]>(`/kds/tickets${q}`).then(setKdsTickets).catch(() => {}));
+    if (outletId) primaryTasks.push(apiFetch<any[]>(`/outlets/${outletId}/tables`).then(setTables).catch(() => {}));
+    await Promise.allSettled(primaryTasks);
+
+    // Stage 2: Background modules loaded without blocking primary interface
+    const secondaryTasks: Array<Promise<void>> = [];
+    if (can('dashboard:read')) secondaryTasks.push(apiFetch(`/feedback${q}`).then(setFeedbackData).catch(() => {}));
     if (can('menu:read')) {
-      tasks.push(apiFetch<any[]>(`/menu/items${q}`).then(setMenuItems).catch(() => {}));
-      tasks.push(apiFetch<any[]>(`/menu/categories${q}`).then(setMenuCategories).catch(() => {}));
+      secondaryTasks.push(apiFetch<any[]>(`/menu/items${q}`).then(setMenuItems).catch(() => {}));
+      secondaryTasks.push(apiFetch<any[]>(`/menu/categories${q}`).then(setMenuCategories).catch(() => {}));
     }
     if (can('inventory:read')) {
-      tasks.push(apiFetch<any[]>(`/inventory/ingredients${q}`).then(setIngredients).catch(() => {}));
-      tasks.push(apiFetch<any[]>('/inventory/suppliers').then(setSuppliers).catch(() => {}));
-      tasks.push(apiFetch<any[]>(`/inventory/purchase-orders${q}`).then(setPurchaseOrders).catch(() => {}));
+      secondaryTasks.push(apiFetch<any[]>(`/inventory/ingredients${q}`).then(setIngredients).catch(() => {}));
+      secondaryTasks.push(apiFetch<any[]>('/inventory/suppliers').then(setSuppliers).catch(() => {}));
+      secondaryTasks.push(apiFetch<any[]>(`/inventory/purchase-orders${q}`).then(setPurchaseOrders).catch(() => {}));
     }
     if (outletId) {
-      tasks.push(apiFetch<any[]>(`/outlets/${outletId}/tables`).then(setTables).catch(() => {}));
-      tasks.push(apiFetch<any[]>(`/outlets/${outletId}/qrs`).then(setOutletQrs).catch(() => {}));
+      secondaryTasks.push(apiFetch<any[]>(`/outlets/${outletId}/qrs`).then(setOutletQrs).catch(() => {}));
     }
-    if (can('ai:read')) tasks.push(apiFetch<any[]>('/ai/vyapaar/sessions').then(setVyapaarSessions).catch(() => {}));
-    if (can('payments:read')) tasks.push(apiFetch<any[]>(`/payments/transactions${q}`).then(setTransactions).catch(() => {}));
-    if (can('customers:read')) tasks.push(apiFetch<any[]>('/customers').then(setCustomers).catch(() => {}));
-    if (can('expenses:read')) tasks.push(apiFetch<any[]>(`/expenses${q}`).then(setExpenses).catch(() => {}));
-    if (can('integrations:read')) tasks.push(apiFetch<any[]>('/integrations').then(setIntegrations).catch(() => {}));
-    if (can('staff:read')) tasks.push(apiFetch<any[]>('/staff').then(setStaff).catch(() => {}));
-    if (can('audit:read')) tasks.push(apiFetch<any[]>('/audit-logs').then(setAuditLogs).catch(() => {}));
-    await Promise.all(tasks);
+    if (can('ai:read')) secondaryTasks.push(apiFetch<any[]>('/ai/vyapaar/sessions').then(setVyapaarSessions).catch(() => {}));
+    if (can('payments:read')) secondaryTasks.push(apiFetch<any[]>(`/payments/transactions${q}`).then(setTransactions).catch(() => {}));
+    if (can('customers:read')) secondaryTasks.push(apiFetch<any[]>('/customers').then(setCustomers).catch(() => {}));
+    if (can('expenses:read')) secondaryTasks.push(apiFetch<any[]>(`/expenses${q}`).then(setExpenses).catch(() => {}));
+    if (can('integrations:read')) secondaryTasks.push(apiFetch<any[]>('/integrations').then(setIntegrations).catch(() => {}));
+    if (can('staff:read')) secondaryTasks.push(apiFetch<any[]>('/staff').then(setStaff).catch(() => {}));
+    if (can('audit:read')) secondaryTasks.push(apiFetch<any[]>('/audit-logs').then(setAuditLogs).catch(() => {}));
+    await Promise.allSettled(secondaryTasks);
   }, []);
 
   useEffect(() => {
@@ -239,8 +244,8 @@ export default function MerchantDashboardPage() {
         else if (data.user.role === 'INVENTORY_MANAGER') setActiveTab('inventory');
         const firstOutlet = data.tenant.restaurants?.[0]?.outlets?.[0]?.id ?? '';
         setSelectedOutletId(firstOutlet);
-        if (data.user.role === 'KITCHEN_STAFF') setActiveTab('kds');
-        else if (data.user.role === 'CASHIER') setActiveTab('pos');
+        // Instantly unblock dashboard rendering
+        setLoading(false);
         await refreshData(data, firstOutlet, dateDays);
       } catch (err) {
         if (active) {

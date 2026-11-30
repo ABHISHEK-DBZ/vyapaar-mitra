@@ -328,8 +328,10 @@ export function useContinuousVoiceSession({
     }
     const activeLang = langRef.current || language || 'en-IN';
     const activeMode = activeLang === 'en-IN' ? 'transcribe' : 'codemix';
+    const wsProto = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const cleanApiBase = apiBaseUrl.replace(/^https?:/, wsProto).replace(/\/api\/v1$/, '');
     const wsUrl =
-      apiBaseUrl.replace(/^http/, 'ws').replace(/\/api\/v1$/, '') +
+      cleanApiBase +
       `/ws/voice?mode=${encodeURIComponent(activeMode)}&language=${encodeURIComponent(activeLang)}&kind=${authKind}&token=${encodeURIComponent(token)}`;
     try {
       setDiagnostics((d) => ({ ...d, wsStatus: 'connecting' }));
@@ -402,7 +404,12 @@ export function useContinuousVoiceSession({
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setMicPermission('unavailable');
       setSessionState('ERROR');
-      setErrorMsg('Microphone hardware is unavailable in this browser. Please continue with text.');
+      const isHttp = typeof window !== 'undefined' && window.location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+      if (isHttp) {
+        setErrorMsg('Microphone blocked on insecure HTTP. Please open using HTTPS (https://15.135.46.255) or enable Chrome Flag for insecure origins. Text chat is ready, and Mitra AI will speak aloud!');
+      } else {
+        setErrorMsg('Microphone hardware is unavailable in this browser. Please continue with text.');
+      }
       return false;
     }
 

@@ -1,27 +1,67 @@
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 export const CUSTOMER_WEB_URL = process.env.NEXT_PUBLIC_CUSTOMER_WEB_URL || 'http://localhost:3001';
 
-// In-memory access token storage (never persisted to localStorage; refreshed via HttpOnly cookie)
-let inMemoryAccessToken: string | null = null;
+// Session-scoped access token storage with in-memory caching
+let inMemoryAccessToken: string | null = typeof window !== 'undefined' ? sessionStorage.getItem('vm_token') : null;
+let refreshPromise: Promise<string | null> | null = null;
 
 export function setAccessToken(token: string | null) {
   inMemoryAccessToken = token;
+  if (typeof window !== 'undefined') {
+    try {
+      if (token) sessionStorage.setItem('vm_token', token);
+      else sessionStorage.removeItem('vm_token');
+    } catch {}
+  }
 }
 
 export function getAccessToken(): string | null {
+  if (!inMemoryAccessToken && typeof window !== 'undefined') {
+    try {
+      inMemoryAccessToken = sessionStorage.getItem('vm_token');
+    } catch {}
+  }
   return inMemoryAccessToken;
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data?.accessToken) {
+          setAccessToken(json.data.accessToken);
+          return json.data.accessToken as string;
+        }
+      }
+      setAccessToken(null);
+      return null;
+    } catch {
+      setAccessToken(null);
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
 }
 
 export async function apiFetch<T = unknown>(
   path: string,
   options: RequestInit & { skipAuthRefresh?: boolean } = {},
 ): Promise<T> {
+  const token = getAccessToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((options.headers as Record<string, string>) || {}),
   };
-  if (inMemoryAccessToken) {
-    headers['Authorization'] = `Bearer ${inMemoryAccessToken}`;
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
   }
 
   let res = await fetch(`${API_URL}${path}`, {
@@ -31,21 +71,14 @@ export async function apiFetch<T = unknown>(
   });
 
   if (res.status === 401 && !options.skipAuthRefresh && path !== '/auth/refresh') {
-    const refreshRes = await fetch(`${API_URL}/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-    if (refreshRes.ok) {
-      const refreshJson = await refreshRes.json();
-      if (refreshJson.success && refreshJson.data?.accessToken) {
-        inMemoryAccessToken = refreshJson.data.accessToken;
-        headers['Authorization'] = `Bearer ${inMemoryAccessToken}`;
-        res = await fetch(`${API_URL}${path}`, {
-          ...options,
-          headers,
-          credentials: 'include',
-        });
-      }
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      headers['Authorization'] = `Bearer ${newToken}`;
+      res = await fetch(`${API_URL}${path}`, {
+        ...options,
+        headers,
+        credentials: 'include',
+      });
     }
   }
 
