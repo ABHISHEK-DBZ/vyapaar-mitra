@@ -467,6 +467,11 @@ export default function TableQrOrderPage() {
     if (ok) {
       setShowPermPrompt(false);
       setView('voice');
+    } else {
+      // If mic failed due to insecure HTTP, provide automatic transition or hint
+      if (typeof window !== 'undefined' && window.location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+        // Will be handled in modal UI with 1-click HTTPS switch
+      }
     }
   };
 
@@ -1267,6 +1272,20 @@ export default function TableQrOrderPage() {
                   </p>
                 </div>
 
+                {voice.errorMsg && (
+                  <div className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300 space-y-2">
+                    <p>{voice.errorMsg}</p>
+                    {typeof window !== 'undefined' && window.location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && (
+                      <a
+                        href={`https://15-135-46-255.sslip.io${window.location.pathname}${window.location.search}`}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+                      >
+                        🔒 Switch to Trusted HTTPS (Enables Microphone)
+                      </a>
+                    )}
+                  </div>
+                )}
+
                 {voice.micPermission === 'denied' && (
                   <p className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
                     No problem! You can still order using text, or enable microphone access in your browser site settings and retry.
@@ -1286,10 +1305,18 @@ export default function TableQrOrderPage() {
                     onClick={() => {
                       setShowPermPrompt(false);
                       setView('chat');
+                      voice.speakAndContinue(
+                        language === 'hi-IN'
+                          ? 'नमस्ते! मैं मित्रा एआई हूँ। आप क्या ऑर्डर करना चाहेंगे?'
+                          : language === 'mr-IN'
+                            ? 'नमस्कार! मी मित्रा एआय आहे. आपण काय ऑर्डर करू इच्छिता?'
+                            : 'Hello! I am Mitra AI. What would you like to order today?',
+                        language,
+                      );
                     }}
                     className="w-full rounded-2xl border border-[var(--vm-border)] bg-[var(--vm-bg)] py-3 text-xs font-semibold"
                   >
-                    Continue with Text
+                    Continue with Text &amp; AI Speaker
                   </button>
                 </div>
               </motion.div>

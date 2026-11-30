@@ -1,4 +1,4 @@
-﻿import 'reflect-metadata';
+import 'reflect-metadata';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
@@ -34,6 +34,7 @@ async function bootstrap() {
       // Allow any port on the host IP, localhost, or configured URLs
       if (
         origin.includes('15.135.46.255') ||
+        origin.includes('sslip.io') ||
         origin.includes('localhost') ||
         origin.includes('127.0.0.1')
       ) {

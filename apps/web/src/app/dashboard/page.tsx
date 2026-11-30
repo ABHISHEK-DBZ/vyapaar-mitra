@@ -356,11 +356,11 @@ export default function MerchantDashboardPage() {
       if (Array.isArray(res.actions) && res.actions.length > 0) {
         executeAgentActions(res.actions);
       }
-      if (fromVoice) voice.speakAndContinue(res.reply, vyapaarVoiceLang);
+      if (fromVoice || voiceOpen) voice.speakAndContinue(res.reply, vyapaarVoiceLang);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to reach Vyapaar AI.';
       setAiMessages((p) => [...p, { role: 'ASSISTANT', content: msg }]);
-      if (fromVoice) voice.speakAndContinue(msg, vyapaarVoiceLang);
+      if (fromVoice || voiceOpen) voice.speakAndContinue(msg, vyapaarVoiceLang);
     } finally {
       vyapaarInFlightRef.current = false;
       setAiLoading(false);
@@ -749,6 +749,19 @@ export default function MerchantDashboardPage() {
                 </button>
               </div>
             </div>
+            {voice.errorMsg && (
+              <div className="rounded-xl bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+                <span>{voice.errorMsg}</span>
+                {typeof window !== 'undefined' && window.location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(window.location.hostname) && (
+                  <a
+                    href={`https://15-135-46-255.sslip.io${window.location.pathname}${window.location.search}`}
+                    className="rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white shadow-sm hover:bg-emerald-700"
+                  >
+                    🔒 Switch to Trusted HTTPS (Enables Microphone)
+                  </a>
+                )}
+              </div>
+            )}
             {voice.liveTranscript && (
               <p className="rounded-xl bg-[var(--vm-bg)] px-3 py-2 text-xs">
                 <strong>Hearing ({vyapaarVoiceLang === 'en-IN' ? 'English' : vyapaarVoiceLang === 'hi-IN' ? 'Hindi' : 'Marathi'}):</strong> “{voice.liveTranscript}”
