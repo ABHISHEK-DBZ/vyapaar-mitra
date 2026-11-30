@@ -135,6 +135,16 @@ The stack will start on the following endpoints:
 
 ---
 
+## ☁️ Cloud Deployment (AWS)
+
+VyapaarMitra includes production-ready **Terraform** Infrastructure-as-Code and an automated **GitHub Actions CI/CD** pipeline for AWS (`ap-south-1` Mumbai):
+- **Managed Compute:** AWS App Runner (API, Merchant Web, Customer Web) + Amazon ECS Fargate (Background Outbox Worker).
+- **Managed Database:** Amazon RDS PostgreSQL 17 (Multi-AZ, automated backups, encrypted with AWS KMS).
+- **Container Registry:** Amazon ECR with automated security vulnerability scanning.
+- **Runbook:** Detailed step-by-step instructions available in [AWS_DEPLOYMENT_RUNBOOK.md](file:///c:/Users/Abhishek/Downloads/vyparmitra/docs/operations/AWS_DEPLOYMENT_RUNBOOK.md).
+
+---
+
 ## 🔑 Demo Access Credentials (Local Development)
 
 All demo accounts come pre-configured in the seed data for **Spice Garden**:
