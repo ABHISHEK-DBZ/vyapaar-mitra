@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+:root {
+  --vm-bg: #F8F6F1;
+  --vm-surface: #FFFFFF;
+  --vm-surface-elevated: #F2EFE9;
+  --vm-surface-subtle: #EFECE5;
+  --vm-text: #111827;
+  --vm-text-secondary: #4B5563;
+  --vm-text-muted: #6B7280;
+  --vm-border: #E5E1D8;
+  --vm-border-strong: #D1CBC0;
+  --vm-accent: #047857;
+  --vm-accent-hover: #065F46;
+  --vm-accent-soft: #ECFDF5;
+  --vm-accent-text: #065F46;
+  --vm-sidebar-bg: #11161B;
+  --vm-sidebar-text: #E5E7EB;
+  --vm-sidebar-muted: #9CA3AF;
+}
+
+html.dark {
+  --vm-bg: #0E1114;
+  --vm-surface: #151A1F;
+  --vm-surface-elevated: #1C2229;
+  --vm-surface-subtle: #222A32;
+  --vm-text: #F3F4F6;
+  --vm-text-secondary: #9CA3AF;
+  --vm-text-muted: #6B7280;
+  --vm-border: #262F38;
+  --vm-border-strong: #34404C;
+  --vm-accent: #10B981;
+  --vm-accent-hover: #059669;
+  --vm-accent-soft: rgba(16, 185, 129, 0.14);
+  --vm-accent-text: #6EE7B7;
+  --vm-sidebar-bg: #0B0E11;
+  --vm-sidebar-text: #F3F4F6;
+  --vm-sidebar-muted: #9CA3AF;
+}
+
+body {
+  background-color: var(--vm-bg);
+  color: var(--vm-text);
+  font-family: var(--font-manrope), var(--font-devanagari), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.font-display {
+  font-family: var(--font-instrument-serif), Georgia, serif;
+}
+
+.font-mono-num {
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Semantic surface helpers */
+.vm-bg { background-color: var(--vm-bg); }
+.vm-surface { background-color: var(--vm-surface); }
+.vm-surface-elevated { background-color: var(--vm-surface-elevated); }
+.vm-text { color: var(--vm-text); }
+.vm-text-secondary { color: var(--vm-text-secondary); }
+.vm-text-muted { color: var(--vm-text-muted); }
+.vm-border { border-color: var(--vm-border); }
+.vm-accent-bg { background-color: var(--vm-accent); }
+.vm-accent-soft { background-color: var(--vm-accent-soft); color: var(--vm-accent-text); }
+
+/* Focus ring accessibility */
+*:focus-visible {
+  outline: 2px solid var(--vm-accent);
+  outline-offset: 2px;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  aside,
+  header,
+  nav,
+  .vm-no-print {
+    display: none !important;
+  }
+  .vm-print-container {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}

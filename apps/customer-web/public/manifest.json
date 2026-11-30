@@ -1,0 +1,9 @@
+{
+  "name": "Mitra AI — VyapaarMitra Customer Ordering",
+  "short_name": "Mitra AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F7F4",
+  "theme_color": "#059669",
+  "description": "Multilingual voice-first QR dining assistant powered by VyapaarMitra."
+}

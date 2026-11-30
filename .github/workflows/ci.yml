@@ -1,0 +1,45 @@
+name: VyapaarMitra CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: vyapaarmitra
+          POSTGRES_PASSWORD: vyapaarmitra_ci
+          POSTGRES_DB: vyapaarmitra
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://vyapaarmitra:vyapaarmitra_ci@localhost:5433/vyapaarmitra?schema=public
+      JWT_ACCESS_SECRET: ci_test_access_secret_at_least_32_characters_long
+      JWT_REFRESH_SECRET: ci_test_refresh_secret_at_least_32_characters_long
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm db:push
+      - run: pnpm db:seed
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

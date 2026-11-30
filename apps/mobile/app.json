@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Mitra AI — VyapaarMitra",
+    "slug": "mitra-ai-vyapaarmitra",
+    "version": "1.0.0",
+    "scheme": "mitraai",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "in.vyapaarmitra.mitra",
+      "associatedDomains": ["applinks:order.vyapaarmitra.in"],
+      "infoPlist": {
+        "NSCameraUsageDescription": "Scan restaurant table QR codes to open live menus and place dine-in orders.",
+        "NSMicrophoneUsageDescription": "Speak to Mitra AI to discover dishes and place orders in your preferred language."
+      }
+    },
+    "android": {
+      "package": "in.vyapaarmitra.mitra",
+      "permissions": ["CAMERA", "RECORD_AUDIO"],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "order.vyapaarmitra.in", "pathPrefix": "/t/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": ["expo-router"]
+  }
+}

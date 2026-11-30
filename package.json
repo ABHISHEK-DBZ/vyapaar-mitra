@@ -1,0 +1,26 @@
+{
+  "name": "vyapaarmitra",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "db:generate": "pnpm --filter @vyapaarmitra/database db:generate",
+    "db:push": "pnpm --filter @vyapaarmitra/database db:push",
+    "db:migrate": "pnpm --filter @vyapaarmitra/database db:migrate",
+    "db:seed": "pnpm --filter @vyapaarmitra/database db:seed",
+    "db:reset": "pnpm --filter @vyapaarmitra/database db:reset",
+    "dev:api": "pnpm --filter @vyapaarmitra/api dev",
+    "dev:worker": "pnpm --filter @vyapaarmitra/worker dev",
+    "dev:web": "pnpm --filter @vyapaarmitra/web dev",
+    "dev:customer": "pnpm --filter @vyapaarmitra/customer-web dev"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
+  }
+}

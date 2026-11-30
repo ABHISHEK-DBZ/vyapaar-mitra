@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+:root {
+  --vm-bg: #F1F8F4;
+  --vm-surface: #FFFFFF;
+  --vm-surface-elevated: #E4F2EA;
+  --vm-text: #111827;
+  --vm-text-secondary: #4B5563;
+  --vm-text-muted: #6B7280;
+  --vm-border: #D7E8DE;
+  --vm-accent: #059669;
+  --vm-accent-hover: #047857;
+  --vm-accent-soft: #DCFCE7;
+  --vm-accent-text: #065F46;
+}
+
+html.dark {
+  --vm-bg: #0E1114;
+  --vm-surface: #151A1F;
+  --vm-surface-elevated: #1C2229;
+  --vm-text: #F3F4F6;
+  --vm-text-secondary: #9CA3AF;
+  --vm-text-muted: #6B7280;
+  --vm-border: #262F38;
+  --vm-accent: #10B981;
+  --vm-accent-hover: #059669;
+  --vm-accent-soft: rgba(16, 185, 129, 0.15);
+  --vm-accent-text: #6EE7B7;
+}
+
+body {
+  background-color: var(--vm-bg);
+  color: var(--vm-text);
+  font-family: var(--font-manrope), var(--font-devanagari), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.font-display { font-family: var(--font-instrument-serif), Georgia, serif; }
+.font-mono-num { font-family: var(--font-jetbrains-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.tabular-nums { font-variant-numeric: tabular-nums; }

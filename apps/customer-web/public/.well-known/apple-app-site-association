@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appIDs": ["REPLACE_TEAM_ID.in.vyapaarmitra.mitra"],
+        "components": [
+          {
+            "/": "/t/*",
+            "comment": "Matches VyapaarMitra restaurant table QR deep links"
+          }
+        ]
+      }
+    ]
+  }
+}
