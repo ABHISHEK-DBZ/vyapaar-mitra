@@ -299,6 +299,7 @@ export default function MerchantDashboardPage() {
   const voice = useContinuousVoiceSession({
     language: vyapaarVoiceLang,
     ttsEnabled: true,
+    apiBaseUrl: API_URL,
     authKind: 'merchant',
     getAuthToken: () => getAccessToken(),
     onFinalUtterance: async (transcript) => {
@@ -369,9 +370,17 @@ export default function MerchantDashboardPage() {
   sendVyapaarRef.current = sendVyapaarAi;
 
   const toggleGlobalVoice = async () => {
-    if (voice.state === 'IDLE' || voice.state === 'ENDED' || voice.state === 'ERROR') {
+    if (voice.state === 'IDLE' || voice.state === 'ENDED' || voice.state === 'ERROR' || !voiceOpen) {
       setVoiceOpen(true);
       await voice.startSession();
+      voice.speakAndContinue(
+        vyapaarVoiceLang === 'hi-IN'
+          ? 'नमस्ते! व्यापार एआई वॉइस मोड चालू है। आप आज की बिक्री या ऑर्डर्स के बारे में पूछ सकते हैं।'
+          : vyapaarVoiceLang === 'mr-IN'
+            ? 'नमस्कार! व्यापार एआय व्हॉइस मोड चालू आहे.'
+            : 'Hello! Vyapaar AI voice is active. Ask me about today sales, pending orders, or stock.',
+        vyapaarVoiceLang,
+      );
     } else {
       voice.endSession();
       setVoiceOpen(false);
@@ -708,9 +717,9 @@ export default function MerchantDashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold">
                 <span className="h-2.5 w-2.5 rounded-full bg-[var(--vm-accent)] animate-pulse" />
-                <span>Vyapaar AI Continuous Voice • {voice.state}</span>
+                <span>Vyapaar AI Continuous Voice • {voice.state === 'LISTENING' ? 'Active & Ready' : voice.state}</span>
                 <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300 font-mono-num font-semibold">
-                  {voice.diagnostics.sttProvider}
+                  {voice.diagnostics.sttProvider === 'sarvam-saaras-v4-ws' ? 'Sarvam AI Voice' : voice.diagnostics.sttProvider}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -762,6 +771,27 @@ export default function MerchantDashboardPage() {
                 )}
               </div>
             )}
+            <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-[var(--vm-border)]/50 text-xs">
+              <span className="text-[var(--vm-text-muted)] text-[11px] font-semibold">Quick Voice Commands:</span>
+              {[
+                vyapaarVoiceLang === 'hi-IN' ? '📊 आज की कुल बिक्री?' : '📊 Today\'s Total Sales?',
+                vyapaarVoiceLang === 'hi-IN' ? '⏳ पेंडिंग ऑर्डर्स दिखाओ' : '⏳ Show Pending Orders',
+                vyapaarVoiceLang === 'hi-IN' ? '⚠️ लो स्टॉक आइटम्स' : '⚠️ Low Stock Alert',
+                vyapaarVoiceLang === 'hi-IN' ? '🍳 KDS किचन स्थिति' : '🍳 Kitchen Status',
+              ].map((cmd) => (
+                <button
+                  key={cmd}
+                  type="button"
+                  onClick={() => {
+                    voice.setState('UNDERSTANDING');
+                    sendVyapaarRef.current(cmd, true);
+                  }}
+                  className="rounded-lg border border-[var(--vm-border)] bg-[var(--vm-bg)] px-2.5 py-1 text-[11px] font-semibold hover:border-[var(--vm-accent)] hover:text-[var(--vm-accent)] active:scale-95 transition"
+                >
+                  {cmd}
+                </button>
+              ))}
+            </div>
             {voice.liveTranscript && (
               <p className="rounded-xl bg-[var(--vm-bg)] px-3 py-2 text-xs">
                 <strong>Hearing ({vyapaarVoiceLang === 'en-IN' ? 'English' : vyapaarVoiceLang === 'hi-IN' ? 'Hindi' : 'Marathi'}):</strong> “{voice.liveTranscript}”

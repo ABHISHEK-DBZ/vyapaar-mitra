@@ -1,5 +1,25 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-export const CUSTOMER_WEB_URL = process.env.NEXT_PUBLIC_CUSTOMER_WEB_URL || 'http://localhost:3001';
+function getDynamicApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `${window.location.protocol}//${host}:4000/api/v1`;
+    }
+  }
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+}
+
+function getDynamicCustomerWebUrl(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `${window.location.protocol}//${host}:3001`;
+    }
+  }
+  return process.env.NEXT_PUBLIC_CUSTOMER_WEB_URL || 'http://localhost:3001';
+}
+
+export const API_URL = getDynamicApiUrl();
+export const CUSTOMER_WEB_URL = getDynamicCustomerWebUrl();
 
 // Session-scoped access token storage with in-memory caching
 let inMemoryAccessToken: string | null = typeof window !== 'undefined' ? sessionStorage.getItem('vm_token') : null;

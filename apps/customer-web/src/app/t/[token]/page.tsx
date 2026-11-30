@@ -30,7 +30,17 @@ import { CUSTOMER_UI_STRINGS, LANGUAGE_REGISTRY } from '@vyapaarmitra/i18n';
 import { MitraVoiceOrb, VoiceOrbState } from '@/components/MitraVoiceOrb';
 import { useContinuousVoiceSession, VoiceSessionState } from '@/hooks/useContinuousVoiceSession';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+function getDynamicApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `${window.location.protocol}//${host}:4000/api/v1`;
+    }
+  }
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+}
+
+const API_URL = getDynamicApiUrl();
 
 type LangCode = 'en-IN' | 'hi-IN' | 'mr-IN' | 'ta-IN';
 type ScreenView = 'welcome' | 'voice' | 'chat' | 'menu' | 'orders';
@@ -463,16 +473,17 @@ export default function TableQrOrderPage() {
   sendMitraRef.current = sendMitraMessage;
 
   const startVoiceCapture = async () => {
-    const ok = await voice.startSession();
-    if (ok) {
-      setShowPermPrompt(false);
-      setView('voice');
-    } else {
-      // If mic failed due to insecure HTTP, provide automatic transition or hint
-      if (typeof window !== 'undefined' && window.location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
-        // Will be handled in modal UI with 1-click HTTPS switch
-      }
-    }
+    setShowPermPrompt(false);
+    setView('voice');
+    await voice.startSession();
+    voice.speakAndContinue(
+      language === 'hi-IN'
+        ? 'नमस्ते! मैं मित्रा एआई हूँ। आप क्या खाना ऑर्डर करना चाहेंगे?'
+        : language === 'mr-IN'
+          ? 'नमस्कार! मी मित्रा एआय आहे. आपण काय ऑर्डर करू इच्छिता?'
+          : 'Hello! I am Mitra AI. What would you like to order today?',
+      language,
+    );
   };
 
   const handleTalkToMitraClick = () => {
@@ -801,6 +812,27 @@ export default function TableQrOrderPage() {
                 {voice.errorMsg && (
                   <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-400">{voice.errorMsg}</p>
                 )}
+
+                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
+                  {[
+                    language === 'hi-IN' ? '⭐ आज का स्पेशल?' : '⭐ Today\'s Specials',
+                    language === 'hi-IN' ? '🍲 पनीर टिक्का और 2 नान' : '🍲 Paneer Tikka & 2 Naan',
+                    language === 'hi-IN' ? '🕒 मेरा ऑर्डर कहाँ है?' : '🕒 Order Status',
+                    language === 'hi-IN' ? '🧾 बिल लेकर आओ' : '🧾 Request Bill',
+                  ].map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => {
+                        voice.setState('UNDERSTANDING');
+                        sendMitraRef.current(prompt);
+                      }}
+                      className="rounded-full border border-[var(--vm-border)] bg-[var(--vm-surface)] px-3 py-1.5 text-xs font-semibold shadow-xs hover:border-[var(--vm-accent)] hover:text-[var(--vm-accent)] active:scale-95 transition"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

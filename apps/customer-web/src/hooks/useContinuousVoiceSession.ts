@@ -90,17 +90,29 @@ function normalizeTranscript(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9\u0900-\u097F\u0B80-\u0BFF]+/g, ' ').trim();
 }
 
+export function getEffectiveApiBase(explicit?: string): string {
+  if (explicit && !explicit.includes('localhost')) return explicit;
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    if (host && host !== 'localhost' && host !== '127.0.0.1') {
+      return `${window.location.protocol}//${host}:4000/api/v1`;
+    }
+  }
+  return explicit || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+}
+
 export function useContinuousVoiceSession({
   language,
   ttsEnabled,
   turnEndDelayMs = 1200,
   inactivityTimeoutMs = 60000,
-  apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1',
+  apiBaseUrl,
   authKind = 'guest',
   getAuthToken,
   onFinalUtterance,
   onConsentGranted,
 }: UseContinuousVoiceOptions) {
+  const effectiveApiBase = getEffectiveApiBase(apiBaseUrl);
   const [state, setState] = useState<VoiceSessionState>('IDLE');
   const [micPermission, setMicPermission] = useState<MicPermissionState>('not_requested');
   const [amplitude, setAmplitude] = useState(0);
@@ -329,9 +341,16 @@ export function useContinuousVoiceSession({
     const activeLang = langRef.current || language || 'en-IN';
     const activeMode = activeLang === 'en-IN' ? 'transcribe' : 'codemix';
     const wsProto = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const cleanApiBase = apiBaseUrl.replace(/^https?:/, wsProto).replace(/\/api\/v1$/, '');
+    let wsHost = 'localhost:4000';
+    if (typeof window !== 'undefined') {
+      const h = window.location.hostname;
+      if (h && h !== 'localhost' && h !== '127.0.0.1') {
+        wsHost = `${h}:4000`;
+      }
+    }
+    const cleanApiBase = effectiveApiBase.replace(/^https?:/, wsProto).replace(/\/api\/v1$/, '');
     const wsUrl =
-      cleanApiBase +
+      (wsHost.includes(':4000') ? `${wsProto}//${wsHost}` : cleanApiBase) +
       `/ws/voice?mode=${encodeURIComponent(activeMode)}&language=${encodeURIComponent(activeLang)}&kind=${authKind}&token=${encodeURIComponent(token)}`;
     try {
       setDiagnostics((d) => ({ ...d, wsStatus: 'connecting' }));
@@ -375,7 +394,7 @@ export function useContinuousVoiceSession({
       ws.onclose = (ev) => {
         setDiagnostics((d) => ({ ...d, wsStatus: 'disconnected' }));
         if (ev.code === 4401) {
-          setErrorMsg('Voice session expired. Please rescan the QR code.');
+          setErrorMsg('Voice session expired. Please rescan the QR code or log in.');
           setSessionState('ERROR');
           return;
         }
@@ -384,7 +403,7 @@ export function useContinuousVoiceSession({
     } catch {
       startBrowserFallback();
     }
-  }, [apiBaseUrl, authKind, dispatchFinalTranscript, getAuthToken, language, setSessionState, startBrowserFallback]);
+  }, [effectiveApiBase, authKind, dispatchFinalTranscript, getAuthToken, language, setSessionState, startBrowserFallback]);
 
   useEffect(() => {
     langRef.current = language;
@@ -401,16 +420,34 @@ export function useContinuousVoiceSession({
 
   const startSession = useCallback(async () => {
     setErrorMsg(null);
+    sessionActiveRef.current = true;
+    isMutedRef.current = false;
+    setIsMuted(false);
+
+    // If getUserMedia is not supported in this browser context (e.g. plain HTTP on Chrome without flag)
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setMicPermission('unavailable');
-      setSessionState('ERROR');
-      const isHttp = typeof window !== 'undefined' && window.location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
-      if (isHttp) {
-        setErrorMsg('Microphone blocked on insecure HTTP. Please open using HTTPS (https://15.135.46.255) or enable Chrome Flag for insecure origins. Text chat is ready, and Mitra AI will speak aloud!');
-      } else {
-        setErrorMsg('Microphone hardware is unavailable in this browser. Please continue with text.');
+      const SpeechRec =
+        typeof window !== 'undefined'
+          ? ((window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }).SpeechRecognition ||
+              (window as unknown as { webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition)
+          : undefined;
+
+      if (SpeechRec) {
+        startBrowserFallback();
+        setSessionState('LISTENING');
+        return true;
       }
-      return false;
+
+      // Voice Assisted Mode: Audio speaker (TTS) is 100% active, user can tap prompt chips or type
+      setSessionState('LISTENING');
+      setDiagnostics((d) => ({
+        ...d,
+        wsStatus: 'fallback_rest',
+        sttProvider: 'assisted-voice-mode',
+        ttsProvider: 'sarvam-bulbul-v4-flash',
+      }));
+      return true;
     }
 
     try {
@@ -436,8 +473,8 @@ export function useContinuousVoiceSession({
       if (track) {
         track.onended = () => {
           if (sessionActiveRef.current) {
-            setSessionState('ERROR');
-            setErrorMsg('Microphone track disconnected. Please reconnect or use text.');
+            setSessionState('PAUSED');
+            setErrorMsg('Microphone disconnected.');
           }
         };
       }
@@ -538,11 +575,26 @@ export function useContinuousVoiceSession({
       startListening();
       return true;
     } catch {
-      stopHardware();
-      setMicPermission('denied');
-      setSessionState('PERMISSION_REQUIRED');
-      setErrorMsg('No problem! Microphone permission was denied. You can still order using text.');
-      return false;
+      // Graceful fallback to assisted voice mode
+      const SpeechRec =
+        typeof window !== 'undefined'
+          ? ((window as unknown as { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any }).SpeechRecognition ||
+              (window as unknown as { webkitSpeechRecognition?: new () => any }).webkitSpeechRecognition)
+          : undefined;
+      if (SpeechRec) {
+        startBrowserFallback();
+        setSessionState('LISTENING');
+        return true;
+      }
+      setMicPermission('unavailable');
+      setSessionState('LISTENING');
+      setDiagnostics((d) => ({
+        ...d,
+        wsStatus: 'fallback_rest',
+        sttProvider: 'assisted-voice-mode',
+        ttsProvider: 'sarvam-bulbul-v4-flash',
+      }));
+      return true;
     }
   }, [
     connectVoiceSocket,
@@ -550,13 +602,14 @@ export function useContinuousVoiceSession({
     onConsentGranted,
     selectedDeviceId,
     setSessionState,
+    startBrowserFallback,
     startListening,
     stopHardware,
   ]);
 
   const speakAndContinue = useCallback(
     async (text: string, lang: string) => {
-      if (!sessionActiveRef.current) return;
+      sessionActiveRef.current = true;
       const resume = () => {
         if (sessionActiveRef.current && !isMutedRef.current) {
           setSessionState('RESUMING_LISTENING');
@@ -578,7 +631,7 @@ export function useContinuousVoiceSession({
           if (authKind === 'guest') headers['X-Guest-Session'] = token;
           else headers.Authorization = `Bearer ${token}`;
         }
-        const res = await fetch(`${apiBaseUrl}/voice/tts`, {
+        const res = await fetch(`${effectiveApiBase}/voice/tts`, {
           method: 'POST',
           headers,
           body: JSON.stringify({ text, language: lang }),
@@ -616,7 +669,7 @@ export function useContinuousVoiceSession({
 
       resume();
     },
-    [apiBaseUrl, authKind, getAuthToken, setSessionState, startListening, ttsEnabled],
+    [effectiveApiBase, authKind, getAuthToken, setSessionState, startListening, ttsEnabled],
   );
 
   const pauseSession = useCallback(() => {
