@@ -470,7 +470,7 @@ export class AiService {
       const m = menuItems.find((x) => x.id === pendingSuggested.menuItemId && x.isAvailable);
       if (m) {
         const qty = pendingSuggested.quantity || 1;
-        const subtotal = cart.reduce((s, c) => {
+        const subtotal = cart.reduce((s: number, c: any) => {
           const cm = menuItems.find((x) => x.id === c.menuItemId);
           return s + (cm ? Number(cm.price) * c.quantity : 0);
         }, 0) + Number(m.price) * qty;
