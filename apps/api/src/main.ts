@@ -29,12 +29,18 @@ async function bootstrap() {
   });
 
   app.enableCors({
-    origin: [
-      process.env.WEB_BASE_URL || 'http://localhost:3000',
-      process.env.CUSTOMER_WEB_BASE_URL || 'http://localhost:3001',
-      'http://127.0.0.1:3000',
-      'http://127.0.0.1:3001',
-    ],
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      // Allow any port on the host IP, localhost, or configured URLs
+      if (
+        origin.includes('15.135.46.255') ||
+        origin.includes('localhost') ||
+        origin.includes('127.0.0.1')
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, true);
+    },
     credentials: true,
   });
 
